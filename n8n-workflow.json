@@ -1,0 +1,201 @@
+{
+  "name": "Shobhit GPT SearXNG Enrichment",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "chat-webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"body\"][\"message\"].toLowerCase()}}",
+              "operation": "contains",
+              "value2": "search"
+            },
+            {
+              "value1": "={{$json[\"body\"][\"message\"].toLowerCase()}}",
+              "operation": "contains",
+              "value2": "find"
+            },
+            {
+              "value1": "={{$json[\"body\"][\"message\"].toLowerCase()}}",
+              "operation": "contains",
+              "value2": "latest"
+            }
+          ]
+        },
+        "combineOperation": "any"
+      },
+      "id": "2",
+      "name": "IF Search Keywords",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://searx.be/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{$node[\"Webhook\"].json[\"body\"][\"message\"]}}"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3",
+      "name": "SearXNG Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [650, 200]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "enrichedPrompt",
+              "value": "Context from Web Search:\n{{$json[\"results\"].map(item => item.content + ' (Source: ' + item.url + ')').join('\\n')}}\n\nUser Question:\n{{$node[\"Webhook\"].json[\"body\"][\"message\"]}}"
+            }
+          ],
+          "array": [
+            {
+              "name": "sources",
+              "value": "={{$json[\"results\"].map(item => item.url)}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4",
+      "name": "Format Web Results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [850, 200]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "enrichedPrompt",
+              "value": "={{$node[\"Webhook\"].json[\"body\"][\"message\"]}}"
+            }
+          ],
+          "array": [
+            {
+              "name": "sources",
+              "value": "={{[]}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5",
+      "name": "Pass Through",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [650, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"enrichedPrompt\": \"{{$json[\"enrichedPrompt\"]}}\",\n  \"sources\": {{$json[\"sources\"]}}\n}",
+        "options": {}
+      },
+      "id": "6",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1050, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "IF Search Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Search Keywords": {
+      "main": [
+        [
+          {
+            "node": "SearXNG Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pass Through",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SearXNG Request": {
+      "main": [
+        [
+          {
+            "node": "Format Web Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Web Results": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pass Through": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "f789d2d0-0888-4444-9999-5678abcd1234"
+}

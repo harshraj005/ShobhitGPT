@@ -1,0 +1,3 @@
+com/chatbot/service/RagServiceIntegrationTest.class
+com/chatbot/repository/UserRepositoryTest.class
+com/chatbot/config/AbstractIntegrationTest.class
